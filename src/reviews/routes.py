@@ -10,25 +10,27 @@ from src.db.models import User
 from .service import ReviewService
 from src.books.service import BookService
 from .schemas import ReviewCreateModel, ReviewModel
+from src.auth.schemas import AuthUserModel
 from src.auth.dependencies import RoleChecker
 
 review_router = APIRouter()
 
 review_service = ReviewService()
 book_service = BookService()
-role_checker = RoleChecker(['admin','user'])
+admin_user_role_checker = RoleChecker(['admin','user'])
+admin_role_checker = RoleChecker(['admin'])
 
 
 @review_router.post('/book/{book_uid}')
 async def add_review_to_book(
     book_uid: uuid.UUID,
     review_data: ReviewCreateModel,
-    user_data: User = Depends(get_current_user),
+    user: AuthUserModel = Depends(admin_user_role_checker),
     session: AsyncSession = Depends(get_session)
 ):
     review_data = await review_service.add_book_review(
         book_uid=book_uid, 
-        user_email= user_data.email, 
+        user_email= user.email, 
         review_data=review_data, 
         session=session
     )
@@ -83,7 +85,7 @@ async def get_all_reviews_of_book(
 @review_router.delete('/{review_uid}', status_code = status.HTTP_204_NO_CONTENT)
 async def delete_review(
     review_uid: uuid.UUID,
-    user: User = Depends(role_checker),
+    user: AuthUserModel = Depends(admin_role_checker),
     session: AsyncSession = Depends(get_session)
 ):
     await review_service.delete_review_from_book(

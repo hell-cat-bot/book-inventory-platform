@@ -5,6 +5,7 @@ from datetime import datetime, date
 
 from src.auth.schemas import UserModel
 from src.reviews.schemas import ReviewModel
+from src.tags.schemas import TagModel
 
 class BookSchema(BaseModel):
     uid: uuid.UUID
@@ -12,6 +13,7 @@ class BookSchema(BaseModel):
     title: str
     author: str
     genre: str
+    tags: List[TagModel] = []          # returns [] if no tags have been added yet
     published_year: date
     language: str
     pagecount: int

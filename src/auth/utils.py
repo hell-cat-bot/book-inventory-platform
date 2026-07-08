@@ -1,12 +1,12 @@
 import bcrypt
-from datetime import timedelta, datetime
+from datetime import timedelta, datetime, timezone
 import jwt
 import uuid
 import logging
 
 from src.books.config import Config
 
-ACCESS_TOKEN_EXPIRY = 3600
+ACCESS_TOKEN_EXPIRY = 900
 
 
 def generate_passwd_hash(password: str) -> str:
@@ -28,7 +28,7 @@ def create_access_token(
     payload = {}
 
     payload["user"] = user_data
-    payload["exp"] = datetime.now() + (
+    payload["exp"] = datetime.now(timezone.utc) + (
         expiry if expiry is not None else timedelta(seconds=ACCESS_TOKEN_EXPIRY)
     )
     payload["jti"] = str(
@@ -44,7 +44,7 @@ def create_access_token(
 
 
 # token decoding may fail due to expiry, signature verification
-def decode_token(token: str) -> str | None:
+def decode_token(token: str) -> dict | None:
     try:
         token_data = jwt.decode(
             jwt=token, key=Config.JWT_SECRET, algorithms=Config.JWT_ALGORITHM

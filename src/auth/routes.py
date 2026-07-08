@@ -4,9 +4,10 @@ from fastapi.responses import JSONResponse
 from sqlmodel.ext.asyncio.session import AsyncSession
 from datetime import timedelta, datetime
 
-from .schemas import UserCreateModel, UserModel, UserLoginModel, UserBookModel
+from .schemas import UserCreateModel, UserModel, UserLoginModel, UserBookModel, AuthUserModel
 from .service import UserService
 from src.db.main import get_session
+from src.db.models import User
 from .utils import create_access_token, decode_token, verify_passwd
 from .dependencies import (
     RefreshTokenBearer,
@@ -101,7 +102,7 @@ async def login_user(
 @auth_router.get("/refresh_token")
 async def get_new_access_token(token_data: dict = Depends(RefreshTokenBearer())):
 
-    expiry_timestamp = token_data["exp"]
+    expiry_timestamp = token_data.get("exp")
 
     if datetime.fromtimestamp(expiry_timestamp) > datetime.now():
         new_access_token = create_access_token(user_data=token_data["user"])
@@ -116,7 +117,7 @@ async def get_new_access_token(token_data: dict = Depends(RefreshTokenBearer()))
 # To show user their details
 @auth_router.get("/me", response_model=UserBookModel)
 async def get_current_user(
-    user=Depends(get_current_user), _: bool = Depends(role_checker)
+    user=Depends(get_current_user), _: AuthUserModel = Depends(role_checker)
 ):
     return user
 

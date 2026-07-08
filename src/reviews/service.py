@@ -5,6 +5,7 @@ from fastapi.exceptions import HTTPException
 from src.db.models import Review
 from src.auth.service import UserService
 from src.books.service import BookService
+from src.auth.schemas import AuthUserModel
 from fastapi import status
 from typing import List
 import uuid
@@ -81,7 +82,7 @@ class ReviewService:
 
     # Delete review
     async def delete_review_from_book(
-        self, review_uid: uuid.UUID, user: User, session: AsyncSession
+        self, review_uid: uuid.UUID, user: AuthUserModel, session: AsyncSession
     ) -> None:
         review = await self.get_review(review_uid=review_uid, session=session)
 

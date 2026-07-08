@@ -1,7 +1,8 @@
 from pydantic import BaseModel, Field
 from datetime import datetime, date
 import uuid
-from typing import List
+from typing import List, Literal
+
 
 
 from src.db.models import Book
@@ -34,3 +35,10 @@ class UserBookModel(UserModel):
 class UserLoginModel(BaseModel):
     email: str = Field(max_length=40)
     password: str = Field(max_length=20)
+
+
+class AuthUserModel(BaseModel):
+    uid: uuid.UUID
+    email: str = Field(max_length=40)
+    role: Literal["admin", "user"]
+
