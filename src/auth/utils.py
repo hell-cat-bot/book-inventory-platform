@@ -1,12 +1,13 @@
 import bcrypt
-from datetime import timedelta, datetime
 import jwt
 import uuid
 import logging
+from datetime import timedelta, datetime, timezone
+from itsdangerous import URLSafeTimedSerializer
 
 from src.books.config import Config
 
-ACCESS_TOKEN_EXPIRY = 3600
+ACCESS_TOKEN_EXPIRY = 900
 
 
 def generate_passwd_hash(password: str) -> str:
@@ -28,7 +29,7 @@ def create_access_token(
     payload = {}
 
     payload["user"] = user_data
-    payload["exp"] = datetime.now() + (
+    payload["exp"] = datetime.now(timezone.utc) + (
         expiry if expiry is not None else timedelta(seconds=ACCESS_TOKEN_EXPIRY)
     )
     payload["jti"] = str(
@@ -44,7 +45,7 @@ def create_access_token(
 
 
 # token decoding may fail due to expiry, signature verification
-def decode_token(token: str) -> str | None:
+def decode_token(token: str) -> dict | None:
     try:
         token_data = jwt.decode(
             jwt=token, key=Config.JWT_SECRET, algorithms=Config.JWT_ALGORITHM
@@ -55,3 +56,31 @@ def decode_token(token: str) -> str | None:
     except jwt.PyJWTError as e:
         logging.exception(e)
         return None
+
+
+
+# Token --> (Base64 payload).(base62 timestamp).(cryptographic signature)
+
+url_token_serializer = URLSafeTimedSerializer(
+    secret_key = Config.JWT_SECRET,
+    salt = "email-configuration"
+)
+
+
+def create_url_safe_token(data: dict):
+
+    token = url_token_serializer.dumps(data)
+
+    return token
+
+
+def decode_url_safe_token(token: str) -> dict | None:
+    try:
+        token_data = url_token_serializer.loads(token)
+
+        return token_data
+    
+    except Exception as e:
+        logging.error(f"Error: {e}")
+        return None
+        

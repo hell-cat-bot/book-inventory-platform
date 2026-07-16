@@ -7,7 +7,8 @@ from sqlalchemy.orm import sessionmaker
 
 async_engine =create_async_engine(
     url = Config.DATABASE_URL,
-    echo = True
+    echo = True,
+    pool_pre_ping = True
 )
     
 

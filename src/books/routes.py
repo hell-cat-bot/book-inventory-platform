@@ -5,6 +5,7 @@ import uuid
 
 
 from src.books.schemas import BookSchema, BookUpdate, BookCreateModel,BookDetailedSchema
+from src.auth.schemas import AuthUserModel
 from src.db.main import get_session
 from src.db.models import User
 from sqlalchemy.ext.asyncio.session import AsyncSession
@@ -28,7 +29,7 @@ role_checker = RoleChecker(["admin", "user"])
 @api_router.get("/", response_model=List[BookSchema])
 async def get_all_books(
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(role_checker),  # Credential
+    user: AuthUserModel = Depends(role_checker),  # Credential
 ):
 
     books = await book_service.get_all_books(session)
@@ -40,7 +41,7 @@ async def get_all_books(
 async def get_user_book_submissions(
     user_uid: str,
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(role_checker)
+    user: AuthUserModel = Depends(role_checker)
 ):
     books = await book_service.get_user_books(user_uid, session)
     
@@ -57,7 +58,7 @@ async def get_user_book_submissions(
 async def create_a_book(
     book_data: BookCreateModel,
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(role_checker),
+    user: AuthUserModel = Depends(role_checker),
 ):
     user_uid = user.uid
     new_book = await book_service.create_book(book_data,user_uid, session)
@@ -74,7 +75,7 @@ so using "book_uid: uuid.UUID" is better as if any garbage comes FastAPI throws 
 async def get_book(
     book_uid: uuid.UUID,
     session: AsyncSession = Depends(get_session),
-    user: User =Depends(role_checker),
+    user: AuthUserModel =Depends(role_checker),
 ):
 
     book = await book_service.get_book(book_uid, session)
@@ -92,7 +93,7 @@ async def update_book(
     book_uid: uuid.UUID,
     book_update_data: BookUpdate,
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(role_checker),
+    user: AuthUserModel = Depends(role_checker),
 ):
 
     updated_book = await book_service.update_book(book_uid, book_update_data, session)
@@ -109,7 +110,7 @@ async def update_book(
 async def delete_book(
     book_uid: uuid.UUID,
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(role_checker),
+    user: AuthUserModel = Depends(role_checker),
 ):
 
     book_to_delete = await book_service.delete_book(book_uid, session)
