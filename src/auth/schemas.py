@@ -42,3 +42,7 @@ class AuthUserModel(BaseModel):
     email: str = Field(max_length=40)
     role: Literal["admin", "user"]
 
+
+
+class EmailModel(BaseModel):
+    email_addresses: List[str]

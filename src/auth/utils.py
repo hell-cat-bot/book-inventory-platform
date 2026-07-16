@@ -1,8 +1,9 @@
 import bcrypt
-from datetime import timedelta, datetime, timezone
 import jwt
 import uuid
 import logging
+from datetime import timedelta, datetime, timezone
+from itsdangerous import URLSafeTimedSerializer
 
 from src.books.config import Config
 
@@ -55,3 +56,31 @@ def decode_token(token: str) -> dict | None:
     except jwt.PyJWTError as e:
         logging.exception(e)
         return None
+
+
+
+# Token --> (Base64 payload).(base62 timestamp).(cryptographic signature)
+
+url_token_serializer = URLSafeTimedSerializer(
+    secret_key = Config.JWT_SECRET,
+    salt = "email-configuration"
+)
+
+
+def create_url_safe_token(data: dict):
+
+    token = url_token_serializer.dumps(data)
+
+    return token
+
+
+def decode_url_safe_token(token: str) -> dict | None:
+    try:
+        token_data = url_token_serializer.loads(token)
+
+        return token_data
+    
+    except Exception as e:
+        logging.error(f"Error: {e}")
+        return None
+        

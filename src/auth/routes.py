@@ -4,11 +4,11 @@ from fastapi.responses import JSONResponse
 from sqlmodel.ext.asyncio.session import AsyncSession
 from datetime import timedelta, datetime
 
-from .schemas import UserCreateModel, UserModel, UserLoginModel, UserBookModel, AuthUserModel
+from .schemas import UserCreateModel, UserModel, UserLoginModel, UserBookModel, AuthUserModel, EmailModel
 from .service import UserService
 from src.db.main import get_session
 from src.db.models import User
-from .utils import create_access_token, decode_token, verify_passwd
+from .utils import create_access_token, decode_token, verify_passwd, create_url_safe_token, decode_url_safe_token
 from .dependencies import (
     RefreshTokenBearer,
     AccessTokenBearer,
@@ -16,6 +16,10 @@ from .dependencies import (
     RoleChecker,
 )
 from src.db.redis import add_jti_to_blocklist
+from src.mail import create_message_for_mail, mail
+from src.books.config import Config
+
+
 
 
 auth_router = APIRouter()
@@ -26,14 +30,14 @@ REFRESH_TOKEN_EXPIRY = 2
 
 
 @auth_router.post(
-    "/signup", response_model=UserModel, status_code=status.HTTP_201_CREATED
+    "/signup", status_code=status.HTTP_201_CREATED
 )
 async def create_user_Account(
     user_data: UserCreateModel, session: AsyncSession = Depends(get_session)
 ):
     email = user_data.email
 
-    user_exist = await user_service.get_user_by_email(email, session)  # a bool
+    user_exist = await user_service.user_exist(email, session) 
 
     # check if an user with that email already exists
     if user_exist:
@@ -41,10 +45,69 @@ async def create_user_Account(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User with email already exists",
         )
-
+    
     new_user = await user_service.create_user(user_data, session)
+    
+    token = create_url_safe_token(data={"email":email})
 
-    return new_user
+    link = f"http://{Config.DOMAIN}/api/v1/auth/verify/{token}"
+
+    html_message = f"""
+    <h1> Verify your Email</h1>
+    <p> Please click this <a href="{link}"> link </a> to verify your email </p>
+    """
+
+    message = create_message_for_mail(
+        recipients=[email],
+        subject="Verify your email",
+        body=html_message
+    )
+
+    await mail.send_message(message=message)
+
+
+    return {
+        "message" : "Account Created! Check email to verify your account",
+        "user": new_user
+    }
+
+
+# Verifies email-url-token & sets's user status to 'is_verified : True'
+@auth_router.get('/verify/{token}')
+async def verify_user_account(token: str, session: AsyncSession = Depends(get_session)):
+
+    token_data = decode_url_safe_token(token = token)
+
+    if not token_data:
+        return JSONResponse(
+            content={'message' : 'Invalid or Expired token.'},
+            status_code=status.HTTP_403_FORBIDDEN
+        ) 
+
+    user_email = token_data.get("email")
+
+    if not user_email:
+        return JSONResponse(
+            content = {'message' : 'Error occured during verification.'},
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+    
+    user = await user_service.get_user_by_email(user_email, session)
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={'message': 'User not found'}
+        )
+    
+    await user_service.update_user(user, {'is_verified' : True}, session=session)
+
+    return JSONResponse(
+        content={'message':'Account successfully verified!'},
+        status_code=status.HTTP_200_OK,
+    )
+    
+    
 
 
 @auth_router.post("/login")
@@ -132,3 +195,25 @@ async def revoke_token(token_data: dict = Depends(AccessTokenBearer())):
     return JSONResponse(
         content={"message": "Logged out successfully"}, status_code=status.HTTP_200_OK
     )
+
+
+
+# Send-Email
+@auth_router.post('/send_mail')
+async def send_mail(emails: EmailModel):
+    emails = emails.email_addresses
+
+    html = "<h1> Welcome to Bookly </h1>"
+
+    message = create_message_for_mail(
+        recipients = emails,
+        subject = "Welcome",
+        body = html
+    )
+
+    await mail.send_message(message)
+
+    return {"message" : "Email sent successfully!"}
+
+
+

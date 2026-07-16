@@ -4,6 +4,9 @@ from src.auth.routes import auth_router
 from src.reviews.routes import review_router
 from src.tags.routes import tag_router
 
+
+from src.middleware import register_middleware
+
 #from contextlib import asynccontextmanager
 #from src.db.main import init_db
 
@@ -33,6 +36,13 @@ app = FastAPI(
     title = 'Bookly',
     description= "A Book inventory system"
 )
+
+
+#register_all_errors(app)
+
+
+register_middleware(app)
+
 
 app.include_router(api_router, prefix=f'/api/{version}/books', tags=['books'])
 app.include_router(auth_router,prefix=f'/api/{version}/auth', tags = ['auth'])

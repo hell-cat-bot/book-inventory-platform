@@ -1,7 +1,8 @@
 from fastapi import status
 from fastapi.exceptions import HTTPException
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlalchemy import select
+from sqlmodel import select
+import uuid
 import logging
 from typing import List
 

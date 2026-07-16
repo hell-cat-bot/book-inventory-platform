@@ -25,7 +25,7 @@ async def all_tags(session: AsyncSession = Depends(get_session)):
 
     tags = await tag_service.get_all_tags(session)
 
-    return tags
+    return {"tags": tags}
 
 
 # Only Admins 
