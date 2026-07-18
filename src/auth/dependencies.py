@@ -118,12 +118,23 @@ class RoleChecker:
 
         user_data = token_data.get('user')
 
+
         if not user_data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="'user' not found in jwt"
             )
 
+        
+        is_verified = token_data.get('is_verified')
+
+        if not is_verified:
+            raise HTTPException(
+                status_code= status.HTTP_403_FORBIDDEN,
+                detail = 'User not verified, Please verify your email.'
+            )       
+        
+        
         user_role = user_data.get('role')
 
         if not user_role:

@@ -74,9 +74,9 @@ async def create_user_Account(
 
 # Verifies email-url-token & sets's user status to 'is_verified : True'
 @auth_router.get('/verify/{token}')
-async def verify_user_account(token: str, session: AsyncSession = Depends(get_session)):
+async def verify_user_account(url_token: str, session: AsyncSession = Depends(get_session)):
 
-    token_data = decode_url_safe_token(token = token)
+    token_data = decode_url_safe_token(token = url_token)
 
     if not token_data:
         return JSONResponse(
@@ -133,6 +133,7 @@ async def login_user(
                     "email": user.email,
                     "user_uid": str(user.uid),
                     "role": user.role,
+                    "is_verified": user.is_verified,
                 }
             )
 
